@@ -18,11 +18,11 @@ body {
   background-color: var(--bg-color);
   color: var(--text-main);
   padding: 12px;
-  max-width: 100%;
+  max-width: 640px;
   width: 100%;
   margin: 0 auto;
   padding-bottom: 95px;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .nav-bar {
@@ -49,7 +49,7 @@ body {
   border: 2px solid var(--border-color);
   border-radius: 16px;
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -116,6 +116,16 @@ body {
 .timer-box { background: var(--card-bg); border: 2px solid var(--border-color); border-radius: 12px; padding: 8px 6px; min-width: 52px; box-shadow: 0 3px 0px var(--border-color); }
 .timer-num { font-size: 18px; font-weight: 900; }
 .timer-unit { font-size: 11px; color: var(--text-sub); }
+.timer-status-badge {
+  display: inline-block;
+  background: var(--tag-yellow);
+  border: 2px solid var(--border-color);
+  border-radius: 14px;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 900;
+  box-shadow: 0 2px 0px var(--border-color);
+}
 
 .tag { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 11.5px; font-weight: 700; border: 1.5px solid var(--border-color); max-width: 100%; word-break: break-word; }
 .tag-red { background: var(--tag-red); color: white; }
@@ -130,6 +140,7 @@ body {
 .arrow { font-size: 18px; font-weight: 900; }
 
 .item-box { background: var(--bg-color); border: 2px solid var(--border-color); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; position: relative; width: 100%; overflow: hidden; }
+.item-box.booking-done { opacity: 0.68; background: #F4F1EA; }
 .item-box-title { font-size: 15.5px; font-weight: 900; margin-bottom: 6px; }
 .item-box-sub { font-size: 13px; color: var(--text-sub); line-height: 1.65; word-break: break-word; }
 
@@ -165,7 +176,18 @@ body {
 .link-btns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .btn-sm { display: inline-flex; align-items: center; gap: 4px; background: var(--card-bg); border: 1.5px solid var(--border-color); border-radius: 10px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; text-decoration: none; color: var(--text-main); box-shadow: 0 2px 0px var(--border-color); cursor: pointer; }
 
-.day-selector { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 18px; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
+.sticky-itinerary-header {
+  position: sticky;
+  top: 0;
+  z-index: 999;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  padding: 10px 0 6px 0;
+  border-bottom: 2px dashed #E0E0E0;
+  margin-bottom: 15px;
+}
+
+.day-selector { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 6px; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
 .day-tab { border: 2.2px solid var(--border-color); border-radius: 14px; padding: 7px 12px; font-size: 12.5px; font-weight: 900; background: var(--card-bg); color: var(--text-main); cursor: pointer; white-space: nowrap; box-shadow: 0 2px 0px var(--border-color); flex-shrink: 0; }
 .day-tab.active { background: var(--tag-red); color: white; }
 
@@ -305,6 +327,72 @@ body {
   margin-top: 5px;
 }
 
+/* 購物清單專用樣式 */
+.filter-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
+.filter-tab {
+  background: var(--card-bg);
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 0px var(--border-color);
+  flex-shrink: 0;
+}
+.filter-tab.active { background: var(--tag-yellow); }
+.search-input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  font-size: 13px;
+  background: var(--bg-color);
+  margin-bottom: 12px;
+  font-family: inherit;
+}
+.shop-item-card {
+  background: var(--card-bg);
+  border: 2.5px solid var(--border-color);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 0px var(--border-color);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shop-item-card.purchased {
+  opacity: 0.55;
+  background: #F4F1EA;
+}
+.shop-item-card.purchased .shop-title-text {
+  text-decoration: line-through;
+}
+.order-btns { display: flex; gap: 4px; }
+.order-btn {
+  background: var(--card-bg);
+  border: 1.5px solid var(--border-color);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 1px 0px var(--border-color);
+}
+
+/* 記帳與淨結算樣式 */
+.net-settlement-banner {
+  background: #FFFBF0;
+  border: 2.5px solid var(--border-color);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  text-align: center;
+  box-shadow: 0 3px 0px var(--border-color);
+}
 .stats-container {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -348,6 +436,14 @@ body {
   font-size: 11px;
   background: #FFF;
   flex-shrink: 0;
+}
+
+.sync-panel {
+  background: #F4F9F9;
+  border: 2px solid var(--border-color);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 18px;
 }
 
 #image-modal {
