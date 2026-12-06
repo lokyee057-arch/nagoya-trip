@@ -117,10 +117,20 @@
     </div>
 
     <input type="text" id="shop-search" class="search-input" placeholder="🔍 搜尋已加入嘅商品名稱或備註..." oninput="renderShoppingAdvanced()">
+
+    <!-- 2 位 User 切換清單 -->
+    <div class="filter-tabs" id="owner-tabs-container" style="margin-bottom:8px;">
+      <button class="filter-tab active" onclick="setFilterOwner('all', this)">👥 全部清單</button>
+      <button class="filter-tab" onclick="setFilterOwner('Me', this)">👤 Me 清單</button>
+      <button class="filter-tab" onclick="setFilterOwner('CW', this)">👤 CW 清單</button>
+    </div>
+
+    <!-- 分類篩選 -->
     <div class="filter-tabs" id="filter-tabs-container">
       <button class="filter-tab active" onclick="setFilterCategory('all', this)">全部</button>
       <button class="filter-tab" onclick="setFilterCategory('💎 奢侈品精品', this)">💎 奢侈品</button>
-      <button class="filter-tab" onclick="setFilterCategory('💄 美妝護膚', this)">💄 美妝</button>
+      <button class="filter-tab" onclick="setFilterCategory('💄 國際美妝', this)">💄 國際美妝</button>
+      <button class="filter-tab" onclick="setFilterCategory('🌸 日本美妝', this)">🌸 日本美妝</button>
       <button class="filter-tab" onclick="setFilterCategory('🍵 手信零食', this)">🍵 手信</button>
       <button class="filter-tab" onclick="setFilterCategory('🎒 其他物品', this)">🎒 其他</button>
     </div>
@@ -129,10 +139,19 @@
 
     <div id="shop-form-container" style="display:none; background:var(--bg-color); border:2px solid var(--border-color); border-radius:14px; padding:12px; margin-bottom:15px;">
       <div class="form-group">
+        <label class="form-label">邊個嘅購物清單？</label>
+        <div class="pill-options">
+          <div class="pill-option-btn selected" id="shop-owner-me" onclick="selectShopOwner('Me')">👤 Me</div>
+          <div class="pill-option-btn" id="shop-owner-cw" onclick="selectShopOwner('CW')">👤 CW</div>
+        </div>
+      </div>
+
+      <div class="form-group">
         <label class="form-label">選擇分類</label>
         <select id="shop-category" class="form-select">
           <option value="💎 奢侈品精品">💎 奢侈品精品</option>
-          <option value="💄 美妝護膚">💄 美妝護膚</option>
+          <option value="💄 國際美妝">💄 國際美妝</option>
+          <option value="🌸 日本美妝">🌸 日本美妝</option>
           <option value="🍵 手信零食">🍵 手信零食</option>
           <option value="🎒 其他物品">🎒 其他物品</option>
         </select>
@@ -540,10 +559,25 @@
     let currentEditingShopId = null;
     let currentEditingExpId = null;
     let currentFilterCategory = "all";
+    let currentFilterOwner = "all";
+    let selectedShopOwner = "Me";
+
+    function selectShopOwner(owner) {
+      selectedShopOwner = owner;
+      document.getElementById('shop-owner-me').classList.toggle('selected', owner === 'Me');
+      document.getElementById('shop-owner-cw').classList.toggle('selected', owner === 'CW');
+    }
+
+    function setFilterOwner(owner, btnEl) {
+      currentFilterOwner = owner;
+      document.querySelectorAll('#owner-tabs-container .filter-tab').forEach(btn => btn.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderShoppingAdvanced();
+    }
 
     function setFilterCategory(cat, btnEl) {
       currentFilterCategory = cat;
-      document.querySelectorAll('.filter-tab').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('#filter-tabs-container .filter-tab').forEach(btn => btn.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
       renderShoppingAdvanced();
     }
@@ -644,7 +678,10 @@
       const item = list.find(i => i.id === id);
       if (!item) return;
 
-      document.getElementById('shop-category').value = item.category;
+      selectShopOwner(item.owner || 'Me');
+      const catSelect = document.getElementById('shop-category');
+      catSelect.value = item.category;
+      if (!catSelect.value) catSelect.value = '🌸 日本美妝';
       document.getElementById('shop-name').value = item.name;
       document.getElementById('shop-yen').value = item.yen;
       document.getElementById('shop-hkd').value = item.hkd;
@@ -666,6 +703,7 @@
     }
 
     function addShoppingItemAdvanced() {
+      const owner = selectedShopOwner;
       const category = document.getElementById('shop-category').value;
       const name = document.getElementById('shop-name').value.trim();
       const yen = document.getElementById('shop-yen').value;
@@ -678,14 +716,14 @@
 
       if (currentEditingShopId !== null) {
         list = list.map(item => item.id === currentEditingShopId
-          ? { ...item, category, name, yen: yen || '0', hkd: hkd || '0', remark, image: tempShopImgBase64 }
+          ? { ...item, owner, category, name, yen: yen || '0', hkd: hkd || '0', remark, image: tempShopImgBase64 }
           : item
         );
         currentEditingShopId = null;
         document.getElementById('shop-submit-btn').innerText = '💾 儲存商品';
       } else {
         list.push({
-          id: Date.now(), category, name, yen: yen || '0', hkd: hkd || '0', remark,
+          id: Date.now(), owner, category, name, yen: yen || '0', hkd: hkd || '0', remark,
           image: tempShopImgBase64 || '', purchased: false
         });
       }
@@ -736,9 +774,11 @@
       const searchQuery = (document.getElementById('shop-search').value || '').toLowerCase();
 
       let filtered = list.filter(item => {
+        const itemOwner = item.owner || 'Me';
+        const matchOwner = (currentFilterOwner === 'all' || itemOwner === currentFilterOwner);
         const matchCat = (currentFilterCategory === 'all' || item.category === currentFilterCategory);
         const matchSearch = item.name.toLowerCase().includes(searchQuery) || (item.remark && item.remark.toLowerCase().includes(searchQuery));
-        return matchCat && matchSearch;
+        return matchOwner && matchCat && matchSearch;
       });
 
       if (filtered.length === 0) {
@@ -748,11 +788,16 @@
 
       filtered.forEach((item) => {
         const realIndex = list.findIndex(i => i.id === item.id);
+        const itemOwner = item.owner || 'Me';
+        const ownerTagClass = itemOwner === 'CW' ? 'tag-red' : 'tag-green';
         const div = document.createElement('div');
         div.className = `shop-item-card ${item.purchased ? 'purchased' : ''}`;
         div.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="tag" style="background:var(--tag-yellow);">${item.category}</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+              <span class="tag ${ownerTagClass}">👤 ${itemOwner}</span>
+              <span class="tag" style="background:var(--tag-yellow);">${item.category}</span>
+            </div>
             <div class="order-btns">
               <button class="order-btn" onclick="moveShoppingItem(${realIndex}, -1)">▲ 上移</button>
               <button class="order-btn" onclick="moveShoppingItem(${realIndex}, 1)">▼ 下移</button>
