@@ -2,84 +2,14 @@
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nagoya & Takayama Winter Loop 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <style>
-    /* 購物清單專屬升級樣式 */
-    .filter-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
-    .filter-tab {
-      background: var(--card-bg);
-      border: 2px solid var(--border-color);
-      border-radius: 12px;
-      padding: 6px 10px;
-      font-size: 11.5px;
-      font-weight: 900;
-      cursor: pointer;
-      white-space: nowrap;
-      box-shadow: 0 2px 0px var(--border-color);
-      flex-shrink: 0;
-    }
-    .filter-tab.active { background: var(--tag-yellow); }
-    .search-input {
-      width: 100%;
-      padding: 9px 12px;
-      border: 2px solid var(--border-color);
-      border-radius: 12px;
-      font-size: 13px;
-      background: var(--bg-color);
-      margin-bottom: 12px;
-      font-family: inherit;
-    }
-    .shop-item-card {
-      background: var(--card-bg);
-      border: 2.5px solid var(--border-color);
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 10px;
-      box-shadow: 0 2px 0px var(--border-color);
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .shop-item-card.purchased {
-      opacity: 0.55;
-      background: #F4F1EA;
-    }
-    .shop-item-card.purchased .shop-title-text {
-      text-decoration: line-through;
-    }
-    .order-btns {
-      display: flex;
-      gap: 4px;
-    }
-    .order-btn {
-      background: var(--card-bg);
-      border: 1.5px solid var(--border-color);
-      border-radius: 6px;
-      padding: 2px 6px;
-      font-size: 11px;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 1px 0px var(--border-color);
-    }
-
-    /* 置頂固定行程列 (Sticky Header) */
-    .sticky-itinerary-header {
-      position: sticky;
-      top: 0;
-      z-index: 999;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(8px);
-      padding: 10px 0 6px 0;
-      border-bottom: 2px dashed #E0E0E0;
-      margin-bottom: 15px;
-    }
-  </style>
+  <!-- Google Identity Services (用於免後端接駁 Google Drive 同步) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
@@ -96,11 +26,14 @@
       <div class="trip-title" id="web-title"></div>
       <div class="trip-date" id="web-subtitle"></div>
       
-      <div class="timer-container">
+      <div class="timer-container" id="timer-container">
         <div class="timer-box"><div class="timer-num" id="d-days">00</div><div class="timer-unit">天</div></div>
         <div class="timer-box"><div class="timer-num" id="d-hours">00</div><div class="timer-unit">時</div></div>
         <div class="timer-box"><div class="timer-num" id="d-mins">00</div><div class="timer-unit">分</div></div>
         <div class="timer-box"><div class="timer-num" id="d-secs">00</div><div class="timer-unit">秒</div></div>
+      </div>
+      <div id="timer-status-wrap" style="display:none; margin-top: 8px;">
+        <span class="timer-status-badge" id="timer-status-text"></span>
       </div>
     </div>
 
@@ -123,7 +56,6 @@
         <div class="toggle-pill" id="pill-itinerary">▲</div>
       </div>
       <div class="card-body" id="body-itinerary">
-        <!-- 置頂固定列包裝 -->
         <div class="sticky-itinerary-header">
           <div class="day-selector" id="day-tabs-container"></div>
         </div>
@@ -184,20 +116,17 @@
       </div>
     </div>
 
-    <!-- 搜尋欄與分類 Tab -->
-    <input type="text" id="shop-search" class="search-input" placeholder="🔍 搜尋已加入嘅商品名稱..." oninput="renderShoppingAdvanced()">
+    <input type="text" id="shop-search" class="search-input" placeholder="🔍 搜尋已加入嘅商品名稱或備註..." oninput="renderShoppingAdvanced()">
     <div class="filter-tabs" id="filter-tabs-container">
-      <button class="filter-tab active" onclick="setFilterCategory('全部')">全部</button>
-      <button class="filter-tab" onclick="setFilterCategory('💎 奢侈品精品')">💎 奢侈品</button>
-      <button class="filter-tab" onclick="setFilterCategory('💄 美妝護膚')">💄 美妝</button>
-      <button class="filter-tab" onclick="setFilterCategory('🍵 手信零食')">🍵 手信</button>
-      <button class="filter-tab" onclick="setFilterCategory('🎒 其他物品')">🎒 其他</button>
+      <button class="filter-tab active" onclick="setFilterCategory('all', this)">全部</button>
+      <button class="filter-tab" onclick="setFilterCategory('💎 奢侈品精品', this)">💎 奢侈品</button>
+      <button class="filter-tab" onclick="setFilterCategory('💄 美妝護膚', this)">💄 美妝</button>
+      <button class="filter-tab" onclick="setFilterCategory('🍵 手信零食', this)">🍵 手信</button>
+      <button class="filter-tab" onclick="setFilterCategory('🎒 其他物品', this)">🎒 其他</button>
     </div>
 
-    <!-- 新增商品收納按鈕 (預設收埋) -->
     <button class="action-btn" id="shop-toggle-form-btn" style="background:var(--tag-yellow); color:var(--text-main); margin-bottom:12px;" onclick="toggleShopForm()">+ 新增商品到購物清單</button>
 
-    <!-- 輸入表單區域 (預設隱藏) -->
     <div id="shop-form-container" style="display:none; background:var(--bg-color); border:2px solid var(--border-color); border-radius:14px; padding:12px; margin-bottom:15px;">
       <div class="form-group">
         <label class="form-label">選擇分類</label>
@@ -236,7 +165,10 @@
           <span id="shop-paste-label">📋 【長撳此處】貼上電話Cap圖</span>
         </div>
         <input type="file" id="shop-file" accept="image/*" style="display:none;" onchange="handleFileSelect(event, 'shop')">
-        <button class="btn-sm" style="margin-top:6px; width:100%; justify-content:center;" onclick="document.getElementById('shop-file').click();">📁 從手機相簿選擇檔案</button>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button class="btn-sm" style="flex:1; justify-content:center;" onclick="document.getElementById('shop-file').click();">📁 選擇相片</button>
+          <button class="btn-sm" style="justify-content:center; color:#C0392B;" onclick="clearTempImage('shop')">🗑️ 清除圖片</button>
+        </div>
       </div>
 
       <button id="shop-submit-btn" class="action-btn" onclick="addShoppingItemAdvanced()">💾 儲存商品</button>
@@ -251,6 +183,17 @@
   <!-- 🧾 消費記帳與結算 -->
   <div id="page-expenses" class="card" style="display:none;">
     <div class="card-title" style="margin-bottom:12px;">🧾 消費記帳與結算</div>
+
+    <!-- 最終淨結算卡 -->
+    <div class="net-settlement-banner">
+      <div style="font-size:11.5px; font-weight:900; color:var(--text-sub); margin-bottom:4px;">⚖️ 最終淨結算</div>
+      <div id="net-settlement-text" style="font-size:16px; font-weight:900; color:var(--text-main);">目前雙方已結清 🎉</div>
+      <div style="margin-top:8px; display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:700;">
+        <span>匯率設定：1 HKD =</span>
+        <input type="number" id="fx-rate-input" step="0.1" min="1" value="20" style="width:65px; padding:3px 6px; border:1.5px solid var(--border-color); border-radius:8px; text-align:center; font-weight:900; background:var(--bg-color);" onchange="saveFxRate()">
+        <span>JPY</span>
+      </div>
+    </div>
     
     <div class="stats-container">
       <div class="stat-box">
@@ -275,7 +218,7 @@
       </div>
     </div>
 
-    <div style="font-weight:900; font-size:15px; margin-bottom:8px;">+ 智能單據記帳</div>
+    <div style="font-weight:900; font-size:15px; margin-bottom:8px;" id="exp-form-title">+ 智能單據記帳</div>
 
     <div class="form-group">
       <label class="form-label">📷 上傳/拍攝收據相片</label>
@@ -283,7 +226,10 @@
         <span id="exp-paste-label">📋 【長撳此處】貼上收據Cap圖</span>
       </div>
       <input type="file" id="exp-file" accept="image/*" style="display:none;" onchange="handleFileSelect(event, 'exp')">
-      <button class="btn-sm" style="margin-top:6px; width:100%; justify-content:center;" onclick="document.getElementById('exp-file').click();">📁 從手機相簿選擇檔案</button>
+      <div style="display:flex; gap:6px; margin-top:6px;">
+        <button class="btn-sm" style="flex:1; justify-content:center;" onclick="document.getElementById('exp-file').click();">📁 選擇相片</button>
+        <button class="btn-sm" style="justify-content:center; color:#C0392B;" onclick="clearTempImage('exp')">🗑️ 清除圖片</button>
+      </div>
     </div>
 
     <div class="form-group">
@@ -322,11 +268,45 @@
       </div>
     </div>
 
-    <button class="action-btn" onclick="addExpenseAdvanced()">💾 儲存單據紀錄</button>
+    <div style="display:flex; gap:8px;">
+      <button id="exp-submit-btn" class="action-btn" onclick="addExpenseAdvanced()">💾 儲存單據紀錄</button>
+      <button id="exp-cancel-btn" class="action-btn" style="display:none; background:#E0E0E0; color:var(--text-main); width:38%;" onclick="cancelEditExpense()">取消</button>
+    </div>
 
     <div style="margin-top: 20px; border-top: 2px dashed #E0E0E0; padding-top: 15px;">
       <div style="font-weight:900; font-size:15px; margin-bottom:10px;">📋 已記錄單據列表</div>
       <div id="expense-list-advanced"></div>
+    </div>
+
+    <!-- ☁️ 雲端同步與備份面板 -->
+    <div class="sync-panel" style="margin-top: 20px;">
+      <div style="font-weight:900; font-size:15px; margin-bottom:8px;">☁️ 雙人同步與備份 (Google Drive / JSON)</div>
+      <div style="font-size:12px; color:var(--text-sub); line-height:1.55; margin-bottom:10px;">
+        • <b>本機 JSON 備份</b>：隨時匯出完整紀錄傳給旅伴匯入。<br>
+        • <b>Google Drive 雲端同步</b>：只需一次設定 Google OAuth Client ID，即可免伺服器雙人讀寫同一份 <code>nagoya-trip-sync.json</code>。
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <button class="btn-sm" onclick="exportAllData()">📤 匯出備份 (.json)</button>
+        <button class="btn-sm" onclick="document.getElementById('import-json-file').click()">📥 匯入備份</button>
+        <input type="file" id="import-json-file" accept=".json" style="display:none;" onchange="importAllData(event)">
+      </div>
+
+      <div style="border-top:1.5px dashed #CCC; padding-top:10px;">
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label" style="font-size:12px;">Google OAuth Client ID</label>
+          <input type="text" id="gdrive-client-id" class="form-input" style="padding:7px 10px; font-size:12px;" placeholder="貼上 xxxx.apps.googleusercontent.com" onchange="saveDriveConfig()">
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label" style="font-size:12px;">共享 Drive File ID（留空會自動新建檔案）</label>
+          <input type="text" id="gdrive-file-id" class="form-input" style="padding:7px 10px; font-size:12px;" placeholder="另一位旅伴輸入同一組 File ID 即可同步" onchange="saveDriveConfig()">
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-sm" style="background:var(--tag-green); color:white;" onclick="syncWithDrive('upload')">☁️ 上傳覆蓋雲端</button>
+          <button class="btn-sm" style="background:var(--tag-yellow);" onclick="syncWithDrive('download')">⬇️ 從雲端拉取更新</button>
+        </div>
+        <div id="gdrive-status" style="font-size:11.5px; color:var(--text-sub); margin-top:6px; font-weight:700;"></div>
+      </div>
     </div>
   </div>
 
@@ -337,7 +317,6 @@
     <button class="nav-btn" onclick="switchPage('expenses', this)">🧾 記帳</button>
   </div>
 
-  <!-- 引入外部資料與邏輯檔 -->
   <script src="data.js"></script>
   <script>
     function openModal(imgSrc) {
@@ -349,22 +328,37 @@
     }
 
     function updateTimer() {
-      const target = new Date(tripData.startDate).getTime();
-      const now = new Date().getTime();
-      const diff = target - now;
-      if (diff > 0) {
+      const start = new Date(tripData.startDate).getTime();
+      const end = new Date(tripData.endDate).getTime();
+      const now = Date.now();
+      const timerContainer = document.getElementById('timer-container');
+      const statusWrap = document.getElementById('timer-status-wrap');
+      const statusText = document.getElementById('timer-status-text');
+
+      if (now < start) {
+        timerContainer.style.display = 'flex';
+        statusWrap.style.display = 'none';
+        const diff = start - now;
         document.getElementById("d-days").innerText = Math.floor(diff / (1000 * 60 * 60 * 24));
         document.getElementById("d-hours").innerText = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
         document.getElementById("d-mins").innerText = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
         document.getElementById("d-secs").innerText = Math.floor((diff % (1000 * 60)) / 1000);
+      } else if (now <= end) {
+        timerContainer.style.display = 'none';
+        statusWrap.style.display = 'block';
+        const dayIndex = Math.min(7, Math.floor((now - new Date("2027-01-27T00:00:00+08:00").getTime()) / (1000 * 60 * 60 * 24)) + 1);
+        statusText.innerText = `🏔️ 旅途進行中 · Day ${dayIndex}`;
+      } else {
+        timerContainer.style.display = 'none';
+        statusWrap.style.display = 'block';
+        statusText.innerText = '🎉 旅程圓滿結束';
       }
     }
     setInterval(updateTimer, 1000);
-    updateTimer();
 
     function switchPage(page, btn) {
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      if(btn) btn.classList.add('active');
+      if (btn) btn.classList.add('active');
 
       document.getElementById('page-main').style.display = (page === 'main') ? 'block' : 'none';
       document.getElementById('page-shopping').style.display = (page === 'shopping') ? 'block' : 'none';
@@ -372,6 +366,12 @@
 
       if (page === 'shopping') renderShoppingAdvanced();
       if (page === 'expenses') renderExpensesAdvanced();
+    }
+
+    function getDefaultDay() {
+      const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' });
+      const matched = tripData.days.find(d => d.date === todayStr);
+      return matched ? matched.day : 1;
     }
 
     function renderDynamicContent() {
@@ -391,14 +391,15 @@
         </div>
       `).join('');
 
+      const defaultDay = getDefaultDay();
       const tabsContainer = document.getElementById('day-tabs-container');
       const contentsContainer = document.getElementById('day-contents-container');
       tabsContainer.innerHTML = '';
       contentsContainer.innerHTML = '';
 
       tripData.days.forEach((d, idx) => {
-        const isActive = idx === 0 ? 'active' : '';
-        const displayStyle = idx === 0 ? 'block' : 'none';
+        const isActive = d.day === defaultDay ? 'active' : '';
+        const displayStyle = d.day === defaultDay ? 'block' : 'none';
 
         tabsContainer.innerHTML += `
           <button class="day-tab ${isActive}" id="tab-${d.day}" onclick="showDay(${d.day})">${d.title.split(' ')[0]} (${d.title.split(' ')[1]})</button>
@@ -465,83 +466,55 @@
       telLink.innerText = `📞 ${tripData.insurance.emergencyTel}`;
     }
 
-    const bookingData = [
-      {
-        id: 1,
-        date: "2026-11-10T13:00:00+08:00",
-        tagClass: "tag-green",
-        tagText: "✅ 1. 吉卜力公園門票 (已成功預訂)",
-        subHtml: "• <b>票種</b>：Ghibli Park O-Sanpo Day Pass Premium (2 Adults)<br>• <b>預訂編號</b>：<b>9146156758</b> (My Page Password: <b>A234</b>)<br>• <b>入場日期與時間</b>：<b>2027/1/28 (Thu) 13:00 大倉庫入場</b>",
-        link: "https://l-tike.com/st1/ghibli-en-2/Tt/Ttg010agreement/index",
-        linkText: "🔗 LAWSON 吉卜力 My Page 查詢"
-      },
-      {
-        id: 2,
-        date: "2026-12-28T00:00:00+08:00",
-        tagClass: "tag-green",
-        tagText: "2. 奧飛驒巴士套票 (新穗高纜車套票)",
-        subHtml: "• <b>開放預約日期</b>：<b>隨時可預訂</b>（出發前買定或於高山濃飛巴士中心購買）<br>• <b>適用行程</b>：Day 5 (1/31 Sun) 新穗高賞雪",
-        link: "https://www.klook.com/zh-HK/activity/21617-okuhida-kamikochi-bus-tickets-shinhotaka-ropeway-nagoya/",
-        linkText: "🔗 Klook 奧飛驒套票預訂"
-      },
-      {
-        id: 3,
-        date: "2026-12-29T09:00:00+08:00",
-        tagClass: "tag-yellow",
-        tagText: "3. JR 特急 Hida 3號 (08:43 名古屋 ➔ 高山) 單買指定席",
-        subHtml: "• <b>開放預約日期</b>：<b>2026 年 12 月 29 日 (二) 09:00 (HKT)</b>（乘車前 30 天）<br>• <b>適用行程</b>：Day 3 (1/29 Fri) 08:43 發車（順便選特大行李席）<br>• 💡 <b>取票攻略</b>：Day 1 一落機或喺名古屋站 JR 綠色窗口/指定席售票機，帶埋<b>訂飛用嘅實體信用卡</b>，一次過同 Day 6 嗰程實體飛全部攞齊！",
-        link: "https://www.westjr.co.jp/global/tc/",
-        linkText: "🔗 e5489 劃位 Portal"
-      },
-      {
-        id: 4,
-        date: "2026-12-30T09:00:00+08:00",
-        tagClass: "tag-purple",
-        tagText: "4. 濃飛高速巴士 (高山 ➔ 白川鄉來回指定席)",
-        subHtml: "• <b>開放預約日期</b>：<b>2026 年 12 月 30 日 (三) 09:00 (HKT)</b>（乘車前一個月）<br>• <b>適用行程</b>：Day 4 (1/30 Sat) 去程 08:50 / 回程",
-        link: "https://japanbusonline.com/zh-tw/CourseSearch/11900040002",
-        linkText: "🔗 Japan Bus Online 預約"
-      },
-      {
-        id: 5,
-        date: "2027-01-01T09:00:00+08:00",
-        tagClass: "tag-yellow",
-        tagText: "5. JR 特急 Hida 6號 (09:36 高山 ➔ 鵜沼) 單買指定席",
-        subHtml: "• <b>開放預約日期</b>：<b>2027 年 1 月 1 日 (五) 09:00 (HKT)</b>（乘車前 30 天）<br>• <b>適用行程</b>：Day 6 (2/1 Mon) 09:36 發車，於鵜沼站落車轉名鐵去犬山城<br>• ⚠️ <b>重要溫馨提示</b>：JR 高山站與鵜沼站<b>不支援</b>拍 IC 卡跨區出入閘，必須憑 Day 1 已攞定嘅<b>實體紙本車票</b>乘車（轉乘名鐵後先拍 IC 卡）。",
-        link: "https://www.westjr.co.jp/global/tc/",
-        linkText: "🔗 e5489 劃位 Portal"
-      },
-      {
-        id: 6,
-        date: "2027-01-02T09:00:00+08:00",
-        tagClass: "tag-red",
-        tagText: "6. 炭焼きうなぎ 登河 栄店 (鰻魚飯三吃) 預約",
-        subHtml: "• <b>開放預約日期</b>：<b>2027 年 1 月 2 日 (六)</b><br>• <b>適用行程</b>：Day 6 (2/1 Mon) 晚餐",
-        link: "https://tabelog.com/aichi/A2301/A230103/23070440/",
-        linkText: "🔗 Tabelog 登河 預約"
-      }
-    ];
+    function getBookingStatusMap() {
+      const saved = JSON.parse(localStorage.getItem('trip_booking_done') || '{}');
+      tripData.bookings.forEach(b => {
+        if (saved[b.id] === undefined && b.defaultDone) saved[b.id] = true;
+      });
+      return saved;
+    }
+
+    function toggleBookingDone(id, checkbox) {
+      const map = getBookingStatusMap();
+      map[id] = checkbox.checked;
+      localStorage.setItem('trip_booking_done', JSON.stringify(map));
+      renderBookingList();
+    }
+
+    function getCountdownTag(dateStr, isDone) {
+      if (isDone) return '<span class="tag tag-green">✅ 已完成</span>';
+      const target = new Date(dateStr).getTime();
+      const diffDays = Math.ceil((target - Date.now()) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 0) return '<span class="tag tag-red">🔥 已開放 / 立即預約</span>';
+      return `<span class="tag tag-gray">⏳ 仲有 ${diffDays} 日開放</span>`;
+    }
 
     function renderBookingList() {
       const container = document.getElementById('booking-items-container');
       if (!container) return;
       container.innerHTML = '';
 
-      bookingData.sort((a, b) => new Date(a.date) - new Date(b.date));
+      const doneMap = getBookingStatusMap();
+      const sorted = [...tripData.bookings].sort((a, b) => new Date(a.date) - new Date(b.date));
 
-      bookingData.forEach(item => {
+      sorted.forEach(item => {
+        const isDone = !!doneMap[item.id];
         const box = document.createElement('div');
-        box.className = 'item-box booking-box';
+        box.className = `item-box booking-box ${isDone ? 'booking-done' : ''}`;
         box.style.marginBottom = '12px';
 
         box.innerHTML = `
-          <div class="booking-header" style="cursor:pointer;" onclick="toggleBookingItem(this)">
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; flex:1; min-width:0;">
-              <span class="tag ${item.tagClass}">${item.tagText}</span>
+          <div class="booking-header">
+            <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:0;">
+              <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleBookingDone(${item.id}, this)" style="width:17px; height:17px; cursor:pointer; flex-shrink:0;" title="標記為已預約">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; flex:1; min-width:0; cursor:pointer;" onclick="toggleBookingItem(this.closest('.booking-header'))">
+                <span class="tag ${item.tagClass}">${item.tagText}</span>
+                ${getCountdownTag(item.date, isDone)}
+              </div>
             </div>
-            <span class="toggle-arrow" style="font-size:12px; flex-shrink:0;">▼</span>
+            <span class="toggle-arrow" style="font-size:12px; flex-shrink:0; cursor:pointer;" onclick="toggleBookingItem(this.closest('.booking-header'))">▼</span>
           </div>
-          <div class="booking-body" style="margin-top:8px; display: block;">
+          <div class="booking-body" style="margin-top:8px; display: ${isDone ? 'none' : 'block'};">
             <div class="item-box-sub">${item.subHtml}</div>
             <div class="link-btns"><a href="${item.link}" target="_blank" class="btn-sm">${item.linkText}</a></div>
           </div>
@@ -565,13 +538,13 @@
     let tempShopImgBase64 = "";
     let tempExpImgBase64 = "";
     let currentEditingShopId = null;
+    let currentEditingExpId = null;
     let currentFilterCategory = "all";
 
-    function setFilterCategory(cat) {
+    function setFilterCategory(cat, btnEl) {
       currentFilterCategory = cat;
-      document.querySelectorAll('.filter-tab').forEach(btn => {
-        btn.classList.toggle('active', btn.innerText.includes(cat) || (cat === 'all' && btn.innerText === '全部'));
-      });
+      document.querySelectorAll('.filter-tab').forEach(btn => btn.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
       renderShoppingAdvanced();
     }
 
@@ -587,7 +560,19 @@
       }
     }
 
-    function resizeImage(base64Str, maxWidth = 600, maxHeight = 600, quality = 0.7, callback) {
+    function clearTempImage(type) {
+      if (type === 'shop') {
+        tempShopImgBase64 = "";
+        document.getElementById('shop-file').value = "";
+        document.getElementById('shop-paste-box').innerHTML = '<span id="shop-paste-label">📋 【長撳此處】貼上電話Cap圖</span>';
+      } else {
+        tempExpImgBase64 = "";
+        document.getElementById('exp-file').value = "";
+        document.getElementById('exp-paste-box').innerHTML = '<span id="exp-paste-label">📋 【長撳此處】貼上收據Cap圖</span>';
+      }
+    }
+
+    function resizeImage(base64Str, maxWidth = 600, maxHeight = 600, quality = 0.65, callback) {
       const img = new Image();
       img.src = base64Str;
       img.onload = () => {
@@ -611,13 +596,12 @@
       const clipboardData = event.clipboardData || window.clipboardData;
       if (!clipboardData) return;
       const items = clipboardData.items;
-
       for (let i = 0; i < items.length; i++) {
         if (items[i].type.indexOf("image") !== -1) {
           const blob = items[i].getAsFile();
           const reader = new FileReader();
           reader.onload = function(e) {
-            resizeImage(e.target.result, 600, 600, 0.7, (compressedBase64) => {
+            resizeImage(e.target.result, 600, 600, 0.65, (compressedBase64) => {
               const pasteBox = document.getElementById(type + '-paste-box');
               pasteBox.innerHTML = `✅ 已成功貼上截圖：<br><img src="${compressedBase64}">`;
               if (type === 'shop') tempShopImgBase64 = compressedBase64;
@@ -636,7 +620,7 @@
       if (file) {
         const reader = new FileReader();
         reader.onload = function(e) {
-          resizeImage(e.target.result, 600, 600, 0.7, (compressedBase64) => {
+          resizeImage(e.target.result, 600, 600, 0.65, (compressedBase64) => {
             const pasteBox = document.getElementById(type + '-paste-box');
             pasteBox.innerHTML = `✅ 已選取相片：<br><img src="${compressedBase64}">`;
             if (type === 'shop') tempShopImgBase64 = compressedBase64;
@@ -644,6 +628,14 @@
           });
         };
         reader.readAsDataURL(file);
+      }
+    }
+
+    function safeSetStorage(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch (e) {
+        alert('瀏覽器儲存空間已滿！請匯出 JSON 備份或刪除部分舊相片後再試。');
       }
     }
 
@@ -658,7 +650,7 @@
       document.getElementById('shop-hkd').value = item.hkd;
       document.getElementById('shop-remark').value = item.remark || '';
       
-      tempShopImgBase64 = item.image;
+      tempShopImgBase64 = item.image || "";
       const pasteBox = document.getElementById('shop-paste-box');
       if (item.image) {
         pasteBox.innerHTML = `✅ 已載入商品相片：<br><img src="${item.image}">`;
@@ -667,12 +659,7 @@
       }
 
       currentEditingShopId = id;
-      const btn = document.getElementById('shop-submit-btn');
-      btn.innerText = '💾 儲存修改';
-      btn.style.background = 'var(--tag-green)';
-      btn.style.color = 'white';
-      
-      // 自動展開表單
+      document.getElementById('shop-submit-btn').innerText = '💾 儲存修改';
       document.getElementById('shop-form-container').style.display = 'block';
       document.getElementById('shop-toggle-form-btn').innerText = '- 關閉新增商品表單';
       document.getElementById('shop-category').scrollIntoView({ behavior: 'smooth' });
@@ -680,64 +667,53 @@
 
     function addShoppingItemAdvanced() {
       const category = document.getElementById('shop-category').value;
-      const name = document.getElementById('shop-name').value;
+      const name = document.getElementById('shop-name').value.trim();
       const yen = document.getElementById('shop-yen').value;
       const hkd = document.getElementById('shop-hkd').value;
-      const remark = document.getElementById('shop-remark').value;
+      const remark = document.getElementById('shop-remark').value.trim();
 
       if (!name) { alert('請輸入商品名稱'); return; }
 
       let list = JSON.parse(localStorage.getItem('trip_shopping_adv') || '[]');
 
       if (currentEditingShopId !== null) {
-        list = list.map(item => {
-          if (item.id === currentEditingShopId) {
-            return {
-              ...item, category, name, yen: yen || '0', hkd: hkd || '0', remark: remark || '',
-              image: tempShopImgBase64 || item.image || ''
-            };
-          }
-          return item;
-        });
+        list = list.map(item => item.id === currentEditingShopId
+          ? { ...item, category, name, yen: yen || '0', hkd: hkd || '0', remark, image: tempShopImgBase64 }
+          : item
+        );
         currentEditingShopId = null;
-        const btn = document.getElementById('shop-submit-btn');
-        btn.innerText = '💾 儲存商品';
-        btn.style.background = 'var(--tag-green)';
+        document.getElementById('shop-submit-btn').innerText = '💾 儲存商品';
       } else {
         list.push({
-          id: Date.now(), category, name, yen: yen || '0', hkd: hkd || '0', remark: remark || '',
+          id: Date.now(), category, name, yen: yen || '0', hkd: hkd || '0', remark,
           image: tempShopImgBase64 || '', purchased: false
         });
       }
 
-      localStorage.setItem('trip_shopping_adv', JSON.stringify(list));
+      safeSetStorage('trip_shopping_adv', list);
       document.getElementById('shop-name').value = '';
       document.getElementById('shop-yen').value = '';
       document.getElementById('shop-hkd').value = '';
       document.getElementById('shop-remark').value = '';
-      document.getElementById('shop-paste-box').innerHTML = '<span id="shop-paste-label">📋 【長撳此處】貼上電話Cap圖</span>';
-      tempShopImgBase64 = "";
+      clearTempImage('shop');
       
-      // 儲存後自動收埋表單
       document.getElementById('shop-form-container').style.display = 'none';
       document.getElementById('shop-toggle-form-btn').innerText = '+ 新增商品到購物清單';
       renderShoppingAdvanced();
     }
 
     function deleteShoppingAdvanced(id) {
+      if (!confirm('確定刪除此商品？')) return;
       let list = JSON.parse(localStorage.getItem('trip_shopping_adv') || '[]');
       list = list.filter(i => i.id !== id);
-      localStorage.setItem('trip_shopping_adv', JSON.stringify(list));
+      safeSetStorage('trip_shopping_adv', list);
       renderShoppingAdvanced();
     }
 
     function togglePurchased(id) {
       let list = JSON.parse(localStorage.getItem('trip_shopping_adv') || '[]');
-      list = list.map(item => {
-        if (item.id === id) { item.purchased = !item.purchased; }
-        return item;
-      });
-      localStorage.setItem('trip_shopping_adv', JSON.stringify(list));
+      list = list.map(item => item.id === id ? { ...item, purchased: !item.purchased } : item);
+      safeSetStorage('trip_shopping_adv', list);
       renderShoppingAdvanced();
     }
 
@@ -748,7 +724,7 @@
       const temp = list[index];
       list[index] = list[targetIndex];
       list[targetIndex] = temp;
-      localStorage.setItem('trip_shopping_adv', JSON.stringify(list));
+      safeSetStorage('trip_shopping_adv', list);
       renderShoppingAdvanced();
     }
 
@@ -805,6 +781,19 @@
     let selectedPayer = 'CW';
     let selectedSplit = 'AA 攤分';
 
+    function getFxRate() {
+      const saved = parseFloat(localStorage.getItem('trip_fx_rate'));
+      return (saved && saved > 0) ? saved : 20;
+    }
+
+    function saveFxRate() {
+      const val = parseFloat(document.getElementById('fx-rate-input').value);
+      if (val && val > 0) {
+        localStorage.setItem('trip_fx_rate', String(val));
+        renderExpensesAdvanced();
+      }
+    }
+
     function selectPayer(payer) {
       selectedPayer = payer;
       document.getElementById('payer-cw').classList.toggle('selected', payer === 'CW');
@@ -818,34 +807,79 @@
       document.getElementById('split-help').classList.toggle('selected', split === '幫對方付');
     }
 
+    function editExpenseAdvanced(id) {
+      let list = JSON.parse(localStorage.getItem('trip_expenses_adv') || '[]');
+      const item = list.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('exp-name').value = item.name;
+      document.getElementById('exp-currency').value = item.currency;
+      document.getElementById('exp-amount').value = item.amount;
+      selectPayer(item.payer);
+      selectSplit(item.split);
+
+      tempExpImgBase64 = item.image || "";
+      const pasteBox = document.getElementById('exp-paste-box');
+      if (item.image) {
+        pasteBox.innerHTML = `✅ 已載入收據相片：<br><img src="${item.image}">`;
+      } else {
+        pasteBox.innerHTML = '<span id="exp-paste-label">📋 【長撳此處】貼上收據Cap圖</span>';
+      }
+
+      currentEditingExpId = id;
+      document.getElementById('exp-form-title').innerText = '✏️ 編輯單據紀錄';
+      document.getElementById('exp-submit-btn').innerText = '💾 儲存修改';
+      document.getElementById('exp-cancel-btn').style.display = 'block';
+      document.getElementById('exp-form-title').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelEditExpense() {
+      currentEditingExpId = null;
+      document.getElementById('exp-name').value = '';
+      document.getElementById('exp-amount').value = '';
+      clearTempImage('exp');
+      document.getElementById('exp-form-title').innerText = '+ 智能單據記帳';
+      document.getElementById('exp-submit-btn').innerText = '💾 儲存單據紀錄';
+      document.getElementById('exp-cancel-btn').style.display = 'none';
+    }
+
     function addExpenseAdvanced() {
-      const name = document.getElementById('exp-name').value;
+      const name = document.getElementById('exp-name').value.trim();
       const currency = document.getElementById('exp-currency').value;
       const amount = document.getElementById('exp-amount').value;
 
       if (!name || !amount) { alert('請填寫項目名稱與金額'); return; }
 
       let list = JSON.parse(localStorage.getItem('trip_expenses_adv') || '[]');
-      list.push({
-        id: Date.now(),
-        date: new Date().toLocaleDateString('zh-HK'),
-        name, currency, amount: Number(amount),
-        payer: selectedPayer, split: selectedSplit,
-        image: tempExpImgBase64 || ''
-      });
 
-      localStorage.setItem('trip_expenses_adv', JSON.stringify(list));
-      document.getElementById('exp-name').value = '';
-      document.getElementById('exp-amount').value = '';
-      document.getElementById('exp-paste-box').innerHTML = '<span id="exp-paste-label">📋 【長撳此處】貼上收據Cap圖</span>';
-      tempExpImgBase64 = "";
+      if (currentEditingExpId !== null) {
+        list = list.map(item => item.id === currentEditingExpId
+          ? { ...item, name, currency, amount: Number(amount), payer: selectedPayer, split: selectedSplit, image: tempExpImgBase64 }
+          : item
+        );
+        cancelEditExpense();
+      } else {
+        list.push({
+          id: Date.now(),
+          date: new Date().toLocaleDateString('zh-HK'),
+          name, currency, amount: Number(amount),
+          payer: selectedPayer, split: selectedSplit,
+          image: tempExpImgBase64 || ''
+        });
+        document.getElementById('exp-name').value = '';
+        document.getElementById('exp-amount').value = '';
+        clearTempImage('exp');
+      }
+
+      safeSetStorage('trip_expenses_adv', list);
       renderExpensesAdvanced();
     }
 
     function deleteExpenseAdvanced(id) {
+      if (!confirm('確定刪除此單據？')) return;
       let list = JSON.parse(localStorage.getItem('trip_expenses_adv') || '[]');
       list = list.filter(i => i.id !== id);
-      localStorage.setItem('trip_expenses_adv', JSON.stringify(list));
+      safeSetStorage('trip_expenses_adv', list);
       renderExpensesAdvanced();
     }
 
@@ -853,26 +887,20 @@
       const container = document.getElementById('expense-list-advanced');
       if (!container) return;
       container.innerHTML = '';
+
+      const fxRate = getFxRate();
+      document.getElementById('fx-rate-input').value = fxRate;
+
       let list = JSON.parse(localStorage.getItem('trip_expenses_adv') || '[]');
-      
-      let cwOwedToMe = 0, meOwedToCw = 0, cwTotalSpent = 0, meTotalSpent = 0; 
+      let cwOwedToMe = 0, meOwedToCw = 0, cwTotalSpent = 0, meTotalSpent = 0;
 
       if (list.length === 0) {
         container.innerHTML = '<div style="color:#888; font-size:13px; text-align:center; padding:15px;">暫無單據記錄</div>';
-        document.getElementById('stat-cw-owed-yen').innerText = '¥0';
-        document.getElementById('stat-cw-owed-hkd').innerText = 'HK$ 0';
-        document.getElementById('stat-me-owed-yen').innerText = '¥0';
-        document.getElementById('stat-me-owed-hkd').innerText = 'HK$ 0';
-        document.getElementById('stat-cw-spent-yen').innerText = '¥0';
-        document.getElementById('stat-cw-spent-hkd').innerText = 'HK$ 0';
-        document.getElementById('stat-me-spent-yen').innerText = '¥0';
-        document.getElementById('stat-me-spent-hkd').innerText = 'HK$ 0';
-        return;
       }
 
       list.forEach(item => {
         const val = Number(item.amount);
-        let amtHkd = item.currency.includes('日圓') ? val / 20 : val;
+        let amtHkd = item.currency.includes('日圓') ? val / fxRate : val;
 
         if (item.payer === 'CW') {
           if (item.split === 'AA 攤分') { meOwedToCw += (amtHkd / 2); cwTotalSpent += (amtHkd / 2); meTotalSpent += (amtHkd / 2); }
@@ -896,22 +924,36 @@
               <div style="font-size:11px; color:var(--text-sub); margin-top:2px;">付款: ${item.payer} · ${item.split} · ${item.date}</div>
             </div>
           </div>
-          <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
             <div style="font-weight:900; font-size:14px; color:${item.payer === 'CW' ? '#E88282' : '#74B9BE'};">${item.currency.includes('日圓') ? '¥' : 'HK$'}${val.toLocaleString()}</div>
-            <button class="expense-del-btn" onclick="deleteExpenseAdvanced(${item.id})">刪除</button>
+            <div style="display:flex; gap:4px;">
+              <button class="expense-del-btn" style="color:#2B2B2B; border-color:#2B2B2B;" onclick="editExpenseAdvanced(${item.id})">編輯</button>
+              <button class="expense-del-btn" onclick="deleteExpenseAdvanced(${item.id})">刪除</button>
+            </div>
           </div>
         `;
         container.appendChild(div);
       });
 
-      document.getElementById('stat-cw-owed-yen').innerText = `¥${Math.round(cwOwedToMe * 20).toLocaleString()}`;
+      document.getElementById('stat-cw-owed-yen').innerText = `¥${Math.round(cwOwedToMe * fxRate).toLocaleString()}`;
       document.getElementById('stat-cw-owed-hkd').innerText = `HK$ ${Math.round(cwOwedToMe).toLocaleString()}`;
-      document.getElementById('stat-me-owed-yen').innerText = `¥${Math.round(meOwedToCw * 20).toLocaleString()}`;
+      document.getElementById('stat-me-owed-yen').innerText = `¥${Math.round(meOwedToCw * fxRate).toLocaleString()}`;
       document.getElementById('stat-me-owed-hkd').innerText = `HK$ ${Math.round(meOwedToCw).toLocaleString()}`;
-      document.getElementById('stat-cw-spent-yen').innerText = `¥${Math.round(cwTotalSpent * 20).toLocaleString()}`;
+      document.getElementById('stat-cw-spent-yen').innerText = `¥${Math.round(cwTotalSpent * fxRate).toLocaleString()}`;
       document.getElementById('stat-cw-spent-hkd').innerText = `HK$ ${Math.round(cwTotalSpent).toLocaleString()}`;
-      document.getElementById('stat-me-spent-yen').innerText = `¥${Math.round(meTotalSpent * 20).toLocaleString()}`;
+      document.getElementById('stat-me-spent-yen').innerText = `¥${Math.round(meTotalSpent * fxRate).toLocaleString()}`;
       document.getElementById('stat-me-spent-hkd').innerText = `HK$ ${Math.round(meTotalSpent).toLocaleString()}`;
+
+      const netDiffHkd = Math.round(cwOwedToMe - meOwedToCw);
+      const netEl = document.getElementById('net-settlement-text');
+      if (netDiffHkd > 0) {
+        netEl.innerHTML = `<span style="color:#E88282;">CW</span> 需轉帳給 <span style="color:#74B9BE;">Me</span>：HK$ ${netDiffHkd.toLocaleString()} (約 ¥${Math.round(netDiffHkd * fxRate).toLocaleString()})`;
+      } else if (netDiffHkd < 0) {
+        const absHkd = Math.abs(netDiffHkd);
+        netEl.innerHTML = `<span style="color:#74B9BE;">Me</span> 需轉帳給 <span style="color:#E88282;">CW</span>：HK$ ${absHkd.toLocaleString()} (約 ¥${Math.round(absHkd * fxRate).toLocaleString()})`;
+      } else {
+        netEl.innerText = '目前雙方已結清 🎉';
+      }
     }
 
     function saveMemo(dayNum) {
@@ -948,13 +990,169 @@
       document.querySelectorAll('.day-tab').forEach(el => el.classList.remove('active'));
       document.getElementById('day-content-' + dayNum).style.display = 'block';
       const targetTab = document.getElementById('tab-' + dayNum);
-      if(targetTab) {
+      if (targetTab) {
         targetTab.classList.add('active');
         targetTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       }
     }
 
+    function collectBackupPayload() {
+      const memos = {};
+      for (let i = 1; i <= 7; i++) {
+        memos[i] = localStorage.getItem('trip_memo_' + i) || '';
+      }
+      return {
+        updatedAt: new Date().toISOString(),
+        shopping: JSON.parse(localStorage.getItem('trip_shopping_adv') || '[]'),
+        expenses: JSON.parse(localStorage.getItem('trip_expenses_adv') || '[]'),
+        bookingsDone: getBookingStatusMap(),
+        fxRate: getFxRate(),
+        memos
+      };
+    }
+
+    function applyBackupPayload(data) {
+      if (!data || typeof data !== 'object') return false;
+      if (Array.isArray(data.shopping)) safeSetStorage('trip_shopping_adv', data.shopping);
+      if (Array.isArray(data.expenses)) safeSetStorage('trip_expenses_adv', data.expenses);
+      if (data.bookingsDone) safeSetStorage('trip_booking_done', data.bookingsDone);
+      if (data.fxRate) localStorage.setItem('trip_fx_rate', String(data.fxRate));
+      if (data.memos) {
+        for (let i = 1; i <= 7; i++) {
+          if (data.memos[i] !== undefined) {
+            localStorage.setItem('trip_memo_' + i, data.memos[i]);
+            const ta = document.getElementById('memo-text-' + i);
+            if (ta) ta.value = data.memos[i];
+          }
+        }
+      }
+      renderBookingList();
+      renderShoppingAdvanced();
+      renderExpensesAdvanced();
+      return true;
+    }
+
+    function exportAllData() {
+      const payload = collectBackupPayload();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nagoya-trip-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importAllData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (applyBackupPayload(parsed)) {
+            alert('✅ 成功匯入備份資料！');
+          } else {
+            alert('❌ 檔案格式不正確');
+          }
+        } catch (err) {
+          alert('❌ 無法解析 JSON 檔案');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function saveDriveConfig() {
+      localStorage.setItem('trip_gdrive_client_id', document.getElementById('gdrive-client-id').value.trim());
+      localStorage.setItem('trip_gdrive_file_id', document.getElementById('gdrive-file-id').value.trim());
+    }
+
+    function setDriveStatus(msg) {
+      document.getElementById('gdrive-status').innerText = msg;
+    }
+
+    function syncWithDrive(mode) {
+      const clientId = document.getElementById('gdrive-client-id').value.trim();
+      if (!clientId) {
+        alert('請先填入 Google OAuth Client ID！');
+        return;
+      }
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        alert('Google 登入元件載入中，請稍後再試（需於線上環境如 GitHub Pages 使用）。');
+        return;
+      }
+
+      setDriveStatus('⏳ 正在進行 Google 授權...');
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive',
+        callback: async (tokenResp) => {
+          if (tokenResp.error) {
+            setDriveStatus('❌ 授權失敗：' + tokenResp.error);
+            return;
+          }
+          const accessToken = tokenResp.access_token;
+          const fileIdInput = document.getElementById('gdrive-file-id');
+          let fileId = fileIdInput.value.trim();
+
+          try {
+            if (mode === 'download') {
+              if (!fileId) {
+                setDriveStatus('❌ 下載更新需要填入共享的 Drive File ID。');
+                return;
+              }
+              setDriveStatus('⬇️ 正在從 Google Drive 讀取...');
+              const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
+                headers: { Authorization: `Bearer ${accessToken}` }
+              });
+              if (!res.ok) throw new Error('讀取失敗 (' + res.status + ')');
+              const data = await res.json();
+              applyBackupPayload(data);
+              setDriveStatus(`✅ 已從雲端拉取更新（最後儲存：${new Date(data.updatedAt).toLocaleString('zh-HK')}）`);
+            } else {
+              setDriveStatus('☁️ 正在上傳至 Google Drive...');
+              const payloadStr = JSON.stringify(collectBackupPayload(), null, 2);
+
+              if (fileId) {
+                const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`, {
+                  method: 'PATCH',
+                  headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    'Content-Type': 'application/json'
+                  },
+                  body: payloadStr
+                });
+                if (!res.ok) throw new Error('更新失敗 (' + res.status + ')');
+                setDriveStatus(`✅ 已同步更新雲端檔案 (${new Date().toLocaleTimeString('zh-HK')})`);
+              } else {
+                const metadata = { name: 'nagoya-trip-sync.json', mimeType: 'application/json' };
+                const form = new FormData();
+                form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+                form.append('file', new Blob([payloadStr], { type: 'application/json' }));
+
+                const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+                  method: 'POST',
+                  headers: { Authorization: `Bearer ${accessToken}` },
+                  body: form
+                });
+                if (!res.ok) throw new Error('建立失敗 (' + res.status + ')');
+                const created = await res.json();
+                fileIdInput.value = created.id;
+                saveDriveConfig();
+                setDriveStatus(`✅ 已建立雲端檔！請將 File ID 分享給旅伴並於 Drive 設為「知道連結的使用者可編輯」`);
+              }
+            }
+          } catch (err) {
+            setDriveStatus('❌ 同步出錯：' + err.message);
+          }
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: '' });
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+      updateTimer();
       renderDynamicContent();
       renderBookingList();
       renderShoppingAdvanced();
@@ -967,6 +1165,9 @@
           if (textarea) textarea.value = savedMemo;
         }
       }
+
+      document.getElementById('gdrive-client-id').value = localStorage.getItem('trip_gdrive_client_id') || '';
+      document.getElementById('gdrive-file-id').value = localStorage.getItem('trip_gdrive_file_id') || '';
     });
   </script>
 </body>
