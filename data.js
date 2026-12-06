@@ -1,6 +1,6 @@
 const tripData = {
   title: "Nagoya & Takayama Winter Loop 2027",
-  subTitle: "2027.01.27 - 02.02 (7 Days) · 零金澤免Pass版",
+  subTitle: "2027.01.27 - 02.02 (7 Days) ",
   startDate: "2027-01-27T09:35:00",
   endDate: "2027-02-02T19:10:00",
   flights: [
