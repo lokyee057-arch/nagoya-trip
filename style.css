@@ -327,7 +327,6 @@ body {
   margin-top: 5px;
 }
 
-/* 購物清單專用樣式 */
 .filter-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
 .filter-tab {
   background: var(--card-bg);
@@ -383,7 +382,6 @@ body {
   box-shadow: 0 1px 0px var(--border-color);
 }
 
-/* 記帳與淨結算樣式 */
 .net-settlement-banner {
   background: #FFFBF0;
   border: 2.5px solid var(--border-color);
