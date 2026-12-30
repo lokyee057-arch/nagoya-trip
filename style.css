@@ -187,9 +187,57 @@ body {
   margin-bottom: 15px;
 }
 
-.day-selector { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 6px; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
-.day-tab { border: 2.2px solid var(--border-color); border-radius: 14px; padding: 7px 12px; font-size: 12.5px; font-weight: 900; background: var(--card-bg); color: var(--text-main); cursor: pointer; white-space: nowrap; box-shadow: 0 2px 0px var(--border-color); flex-shrink: 0; }
-.day-tab.active { background: var(--tag-red); color: white; }
+.day-selector {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.day-selector::-webkit-scrollbar { display: none; }
+
+.day-tab,
+.day-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2.2px solid var(--border-color);
+  border-radius: 14px;
+  padding: 6px 12px;
+  min-width: 66px;
+  line-height: 1.15;
+  font-size: 12.5px;
+  font-weight: 900;
+  background: var(--card-bg);
+  color: var(--text-main);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 0px var(--border-color);
+  flex-shrink: 0;
+}
+.day-tab.active,
+.day-btn.active { background: var(--tag-red); color: white; }
+
+.day-tab .day-num,
+.day-btn .day-num {
+  font-size: 13px;
+  font-weight: 900;
+}
+.day-tab .day-date,
+.day-btn .day-date {
+  font-size: 10px;
+  font-weight: 700;
+  margin-top: 2px;
+  opacity: 0.78;
+  letter-spacing: 0.2px;
+}
+.day-tab.active .day-date,
+.day-btn.active .day-date {
+  opacity: 0.96;
+}
 
 .memo-box {
   background: #FFF;
