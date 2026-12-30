@@ -1,6 +1,6 @@
 const tripData = {
   title: "Nagoya & Takayama Winter Loop 2027",
-  subTitle: "2027.01.27 - 02.02 (7 Days) · 零金澤免Pass版",
+  subTitle: "2027.01.27 - 02.02 (7 Days)",
   startDate: "2027-01-27T09:35:00",
   flights: [
     { type: "去程", date: "1月27日 (Wed)", flightNo: "國泰 CX536 (特選經濟)", depCode: "HKG", depTime: "09:35 起飛", arrCode: "NGO", arrTime: "14:10 抵達", tagClass: "tag-red" },
