@@ -416,12 +416,19 @@
       tabsContainer.innerHTML = '';
       contentsContainer.innerHTML = '';
 
+      const weekMap = { Mon: '一', Tue: '二', Wed: '三', Thu: '四', Fri: '五', Sat: '六', Sun: '日' };
+
       tripData.days.forEach((d, idx) => {
         const isActive = d.day === defaultDay ? 'active' : '';
         const displayStyle = d.day === defaultDay ? 'block' : 'none';
+        const match = d.title.match(/\((\d+\/\d+)\s*([A-Za-z]+)\)/);
+        const dateLabel = match ? `${match[1]} ${weekMap[match[2]] || match[2]}` : (d.title.split(' ')[1] || '');
 
         tabsContainer.innerHTML += `
-          <button class="day-tab ${isActive}" id="tab-${d.day}" onclick="showDay(${d.day})">${d.title.split(' ')[0]} (${d.title.split(' ')[1]})</button>
+          <button class="day-tab ${isActive}" id="tab-${d.day}" onclick="showDay(${d.day})">
+            <span class="day-num">Day ${d.day}</span>
+            <span class="day-date">${dateLabel}</span>
+          </button>
         `;
 
         const tg = tripData.transportGuide.find(t => t.tag.startsWith(`Day ${d.day}`));
